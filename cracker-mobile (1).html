@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>CRACKER</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { width:100%; height:100%; overflow:hidden; background:#050810; }
+
+body {
+  font-family: 'Rajdhani', sans-serif;
+  color: #4a90c0;
+  touch-action: none;
+}
+
+/* ── PORTRAIT: rotate prompt ── */
+.rotate-prompt {
+  display: none;
+  position: fixed; inset: 0;
+  background: #050810;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  z-index: 999;
+}
+.rotate-icon {
+  width: 64px; height: 64px;
+  border: 3px solid #00d4ff;
+  border-radius: 10px;
+  position: relative;
+  box-shadow: 0 0 20px rgba(0,212,255,0.3);
+  animation: wiggle 1.8s ease-in-out infinite;
+}
+.rotate-icon::after {
+  content: '↺';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  color: #00d4ff;
+}
+@keyframes wiggle {
+  0%,100%  { transform: rotate(0deg); }
+  30%      { transform: rotate(90deg); }
+  60%,80%  { transform: rotate(90deg); }
+  90%      { transform: rotate(0deg); }
+}
+.rotate-text {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: #00d4ff;
+  text-transform: uppercase;
+}
+.rotate-sub {
+  font-size: 0.72rem;
+  letter-spacing: 0.15em;
+  color: #1e4060;
+  text-transform: uppercase;
+}
+
+@media (orientation: portrait) {
+  .rotate-prompt { display: flex; }
+  .game-shell    { display: none !important; }
+}
+
+/* ── GAME SHELL: full screen flex column ── */
+.game-shell {
+  position: fixed; inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── HEADER ── */
+.header {
+  flex-shrink: 0;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  background: #090d18;
+  border-bottom: 1px solid #1a2e4a;
+}
+.logo {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  color: #00d4ff;
+  text-shadow: 0 0 14px rgba(0,212,255,0.4);
+  flex-shrink: 0;
+}
+.h-locked {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #80c8e8;
+  flex-shrink: 0;
+}
+.h-msg {
+  flex: 1;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #ffaa20;
+  text-shadow: 0 0 10px rgba(255,170,32,0.5);
+  min-height: 1em;
+}
+.h-attempts {
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  color: #1e4060;
+  flex-shrink: 0;
+}
+.h-btn {
+  flex-shrink: 0;
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #4a90c0;
+  background: transparent;
+  border: 1px solid #1a2e4a;
+  border-radius: 3px;
+  padding: 4px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.h-btn:active { background: rgba(0,212,255,0.08); }
+
+/* ── CANVAS AREA ── */
+.cv-wrap {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* ── FOOTER ── */
+.footer {
+  flex-shrink: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+  background: #090d18;
+  border-top: 1px solid #1a2e4a;
+}
+.pip-row {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.pip {
+  flex: 1;
+  max-width: 36px;
+  height: 6px;
+  border-radius: 2px;
+  background: #1a2e4a;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+.pip.done {
+  background: #ffd700;
+  box-shadow: 0 0 6px rgba(255,215,0,0.55);
+}
+.diff-row { display:flex; gap:6px; }
+.diff-btn {
+  font-family: 'Rajdhani', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: #1e4060;
+  background: transparent;
+  border: 1px solid #1a2e4a;
+  border-radius: 3px;
+  padding: 4px 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.1s;
+}
+.diff-btn.active {
+  color: #00d4ff;
+  border-color: rgba(0,212,255,0.5);
+  background: rgba(0,212,255,0.07);
+}
+.diff-btn:active { background: rgba(0,212,255,0.12); }
+
+/* ── FLASH ── */
+#fxEl {
+  position: fixed; inset: 0;
+  pointer-events: none; opacity: 0;
+  transition: opacity 0.07s; z-index: 200;
+}
+
+/* ── TAP HINT (first load) ── */
+.tap-hint {
+  position: absolute;
+  bottom: 10px; left: 0; right: 0;
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #1e4060;
+  text-transform: uppercase;
+  pointer-events: none;
+  transition: opacity 1s;
+}
+</style>
+</head>
+<body>
+
+<div id="fxEl"></div>
+
+<!-- Portrait warning -->
+<div class="rotate-prompt">
+  <div class="rotate-icon"></div>
+  <div class="rotate-text">Rotate device</div>
+  <div class="rotate-sub">Cracker plays in landscape</div>
+</div>
+
+<!-- Game -->
+<div class="game-shell">
+
+  <div class="header">
+    <div class="logo">CRACKER</div>
+    <div class="h-locked" id="elLocked">0 / 5 LOCKED</div>
+    <div class="h-msg" id="elMsg"></div>
+    <div class="h-attempts" id="elAttempts">ATTEMPTS: 0</div>
+    <button class="h-btn" id="btnR">RESTART</button>
+  </div>
+
+  <div class="cv-wrap" id="cvWrap">
+    <canvas id="cv"></canvas>
+    <div class="tap-hint" id="elHint">TAP A DISC WHEN THE NOTCH REACHES THE TOP</div>
+  </div>
+
+  <div class="footer">
+    <div class="pip-row" id="pipRow"></div>
+    <div class="diff-row" id="diffRow">
+      <button class="diff-btn" data-d="easy">EASY</button>
+      <button class="diff-btn active" data-d="medium">MED</button>
+      <button class="diff-btn" data-d="hard">HARD</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+// ─── AUDIO ──────────────────────────────────────────────────────────
+let _ac = null;
+const AC = () => { if (!_ac) _ac = new (window.AudioContext||window.webkitAudioContext)(); return _ac; };
+function tone(f,d,v=0.18,type='sine') {
+  try {
+    const c=AC(), o=c.createOscillator(), g=c.createGain();
+    o.connect(g); g.connect(c.destination); o.type=type; o.frequency.value=f;
+    g.gain.setValueAtTime(v,c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,c.currentTime+d);
+    o.start(); o.stop(c.currentTime+d);
+  } catch(e){}
+}
+function sndTick()   { tone(380,0.025,0.06,'square'); }
+function sndWindow() { tone(880,0.04,0.06); }
+function sndMiss()   { tone(160,0.07,0.10,'sawtooth'); }
+function sndLock()   { tone(520,0.08,0.28); setTimeout(()=>tone(780,0.14,0.22),55); }
+function sndOpen()   { [330,440,550,660,880].forEach((f,i)=>setTimeout(()=>tone(f,0.22,0.26),i*65)); }
+
+// ─── CONFIG ──────────────────────────────────────────────────────────
+const CONFIGS = {
+  easy:   { n:3, min:0.7,  max:1.5,  winDeg:30, step:0.4, cap:3.5 },
+  medium: { n:5, min:1.0,  max:2.5,  winDeg:18, step:0.5, cap:5.0 },
+  hard:   { n:7, min:1.8,  max:3.8,  winDeg:10, step:0.6, cap:7.0 },
+};
+
+// ─── DISC ─────────────────────────────────────────────────────────────
+class Disc {
+  constructor(cfg) {
+    this.angle    = (Math.random()*2-1)*Math.PI;
+    const spd     = cfg.min + Math.random()*(cfg.max-cfg.min);
+    this.speed    = Math.random()<0.5 ? spd : -spd;
+    this.isSet    = false;
+    this.flashMs  = 0;
+    this.setFlash = 0;
+    this.tickCd   = 0;
+    this.winCd    = 0;
+    this.wasInWin = false;
+    this.tapPulse = 0; // visual feedback on any tap
+  }
+  norm() {
+    while(this.angle> Math.PI) this.angle-=Math.PI*2;
+    while(this.angle<-Math.PI) this.angle+=Math.PI*2;
+  }
+  inWindow(wr) { return Math.abs(this.angle)<wr; }
+  update(dt, wr) {
+    if(this.isSet){ if(this.setFlash>0) this.setFlash=Math.max(0,this.setFlash-dt); return; }
+    if(this.flashMs>0) this.flashMs=Math.max(0,this.flashMs-dt);
+    if(this.tickCd >0) this.tickCd =Math.max(0,this.tickCd-dt);
+    if(this.winCd  >0) this.winCd  =Math.max(0,this.winCd-dt);
+    if(this.tapPulse>0) this.tapPulse=Math.max(0,this.tapPulse-dt);
+    this.angle+=this.speed*dt/1000; this.norm();
+    if(this.tickCd===0 && Math.abs(this.angle)<0.10){ sndTick(); this.tickCd=280; }
+    const nowIn=this.inWindow(wr);
+    if(nowIn&&!this.wasInWin&&this.winCd===0){ sndWindow(); this.winCd=500; }
+    this.wasInWin=nowIn;
+  }
+  trySet(wr) {
+    if(this.isSet) return 'ALREADY';
+    this.tapPulse=220;
+    if(this.inWindow(wr)){ this.isSet=true; this.angle=0; this.setFlash=700; return 'SUCCESS'; }
+    this.flashMs=360; return 'MISS';
+  }
+  speedUp(step,cap) {
+    if(this.isSet) return;
+    const dir=this.speed>=0?1:-1;
+    this.speed=dir*Math.min(cap,Math.abs(this.speed)+step);
+  }
+}
+
+// ─── GAME STATE ───────────────────────────────────────────────────────
+const G = {
+  diff:'medium', discs:[], active:-1,
+  setCount:0, attempts:0, status:'playing', showWin:true,
+};
+const cfg = () => CONFIGS[G.diff];
+const winRad = () => cfg().winDeg*Math.PI/180;
+
+function initGame() {
+  const c=cfg();
+  G.discs    = Array.from({length:c.n},()=>new Disc(c));
+  G.setCount = 0; G.attempts=0; G.status='playing'; G.active=-1;
+  setMsg(''); buildPips(c.n); updateHUD();
+  // fade hint after first interaction
+  document.getElementById('elHint').style.opacity='1';
+}
+
+function buildPips(n) {
+  const row=document.getElementById('pipRow');
+  row.innerHTML='';
+  for(let i=0;i<n;i++){
+    const p=document.createElement('div');
+    p.className='pip'; p.id='pip'+i; row.appendChild(p);
+  }
+}
+function setPip(i){ const el=document.getElementById('pip'+i); if(el) el.classList.add('done'); }
+
+let _mt=null;
+function setMsg(t,ms=0){
+  document.getElementById('elMsg').textContent=t;
+  clearTimeout(_mt);
+  if(ms&&t) _mt=setTimeout(()=>{ if(G.status==='playing') document.getElementById('elMsg').textContent=''; },ms);
+}
+function flashFx(col){
+  const el=document.getElementById('fxEl');
+  el.style.background=col; el.style.opacity='1';
+  setTimeout(()=>el.style.opacity='0',110);
+}
+function updateHUD(){
+  document.getElementById('elLocked').textContent=`${G.setCount} / ${G.discs.length} LOCKED`;
+  document.getElementById('elAttempts').textContent=`ATTEMPTS: ${G.attempts}`;
+}
+
+function doAttempt(idx) {
+  if(G.status!=='playing'||idx<0||idx>=G.discs.length) return;
+  const d=G.discs[idx]; if(d.isSet) return;
+  G.attempts++;
+  // Fade hint on first attempt
+  document.getElementById('elHint').style.opacity='0';
+  const r=d.trySet(winRad());
+  if(r==='SUCCESS'){
+    G.setCount++; sndLock(); flashFx('rgba(255,210,0,0.06)'); setPip(idx);
+    if(G.setCount===G.discs.length){
+      G.status='open'; sndOpen(); flashFx('rgba(0,212,255,0.10)');
+      setMsg(`CRACKED — ${G.attempts} ATTEMPT${G.attempts!==1?'S':''}`);
+    } else {
+      const c=cfg(); G.discs.forEach(d=>d.speedUp(c.step,c.cap));
+      setMsg('LOCKED',600);
+    }
+  } else if(r==='MISS'){
+    sndMiss(); setMsg('MISS',480);
+  }
+  updateHUD();
+}
+
+// ─── CANVAS + LAYOUT ─────────────────────────────────────────────────
+const cv  = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let CW=0, CH=0, layout=null;
+
+function resize() {
+  const wrap=document.getElementById('cvWrap');
+  CW=cv.width =wrap.clientWidth;
+  CH=cv.height=wrap.clientHeight;
+  layout=null; // recalculate next frame
+}
+
+function calcLayout(n) {
+  // Responsive radius: limited by available height AND width
+  const safeH    = CH - 40;             // room for guide above + caret below
+  const maxByH   = safeH * 0.42;        // use 42% of height as radius
+  const minGap   = Math.max(10, CW*0.02);
+  const maxByW   = (CW - (n+1)*minGap) / (n*2);
+  const r        = Math.min(maxByH, maxByW, 74);  // hard cap 74px
+  const gap      = (CW - n*r*2) / (n+1);          // distribute remaining space evenly
+  const cy       = CH*0.5 + 8;                    // slightly below center (room for guide)
+  return {
+    r, n,
+    positions: Array.from({length:n},(_,i)=>({ x: gap + r + i*(r*2+gap), y:cy }))
+  };
+}
+
+// ─── DRAWING ─────────────────────────────────────────────────────────
+function drawDisc(d, dx, dy, r, animT) {
+  const wr    = winRad();
+  const inW   = d.inWindow(wr);
+  const isSt  = d.isSet;
+
+  ctx.save(); ctx.translate(dx,dy);
+
+  // outer glow
+  ctx.shadowColor = isSt ? 'rgba(255,210,50,0.40)' : 'transparent';
+  ctx.shadowBlur  = isSt ? 22 : 0;
+
+  // body
+  const bg=ctx.createRadialGradient(-r*.22,-r*.22,0,0,0,r);
+  if(isSt){ bg.addColorStop(0,'#2a2000'); bg.addColorStop(.65,'#171300'); bg.addColorStop(1,'#0c0e00'); }
+  else     { bg.addColorStop(0,'#192136'); bg.addColorStop(.65,'#0d1626'); bg.addColorStop(1,'#07101a'); }
+  ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fillStyle=bg; ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0;
+
+  // machined rings
+  [.78,.58,.38,.22].forEach((f,i)=>{
+    ctx.beginPath(); ctx.arc(0,0,r*f,0,Math.PI*2);
+    ctx.strokeStyle=isSt?`rgba(180,140,0,${.12-i*.02})`:`rgba(22,55,90,${.14-i*.03})`;
+    ctx.lineWidth=1; ctx.stroke();
+  });
+
+  // outer border
+  ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2);
+  ctx.strokeStyle = isSt ? 'rgba(200,162,0,0.7)' : 'rgba(26,65,105,0.55)';
+  ctx.lineWidth   = isSt ? 2.8 : 1.8; ctx.stroke();
+
+  // ── Rotating section ──
+  ctx.save(); ctx.rotate(d.angle);
+
+  // Direction indicator (subtle dashed arc)
+  if(!isSt){
+    const dir=d.speed>=0?1:-1, aR=r*.36;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0,0,aR, 0.3*dir, (Math.PI*2-0.3)*dir, dir<0);
+    ctx.strokeStyle='rgba(0,130,170,0.16)'; ctx.lineWidth=1.4;
+    ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  // NOTCH (cut sector at 12 o'clock in disc-local frame)
+  const nw=0.22;
+  ctx.beginPath();
+  ctx.arc(0,0,r,   -Math.PI/2-nw,-Math.PI/2+nw);
+  ctx.arc(0,0,r*.74,-Math.PI/2+nw,-Math.PI/2-nw,true);
+  ctx.closePath();
+  let nFill='#e03520', nGlow=null;
+  if(isSt){ nFill='#ffd700'; nGlow='rgba(255,210,0,.85)'; }
+  else if(inW&&G.showWin){ const p=0.65+0.35*Math.sin(animT/90); nFill=`rgba(255,168,10,${p})`; nGlow=`rgba(255,140,0,${p*.7})`; }
+  if(nGlow){ctx.shadowColor=nGlow; ctx.shadowBlur=14;}
+  ctx.fillStyle=nFill; ctx.fill();
+  ctx.shadowColor='transparent'; ctx.shadowBlur=0;
+  // inner highlight
+  ctx.beginPath(); ctx.arc(0,0,r*.86,-Math.PI/2-nw*.6,-Math.PI/2+nw*.6);
+  ctx.strokeStyle=isSt?'rgba(255,255,180,0.35)':'rgba(255,200,180,0.22)'; ctx.lineWidth=1.5; ctx.stroke();
+
+  ctx.restore(); // end rotation
+
+  // Center hub (fixed)
+  const hg=ctx.createRadialGradient(-r*.05,-r*.05,0,0,0,r*.16);
+  hg.addColorStop(0,isSt?'#c09800':'#285068'); hg.addColorStop(1,isSt?'#604c00':'#102030');
+  ctx.beginPath(); ctx.arc(0,0,r*.16,0,Math.PI*2); ctx.fillStyle=hg; ctx.fill();
+  ctx.beginPath(); ctx.arc(0,0,r*.055,0,Math.PI*2);
+  ctx.fillStyle=isSt?'#ffe060':'#38a0d0'; ctx.fill();
+
+  // Alignment guide (triangle above disc at world 12 o'clock)
+  {
+    const gy=-(r+9);
+    ctx.beginPath();
+    ctx.moveTo(-5,gy-11); ctx.lineTo(5,gy-11); ctx.lineTo(0,gy-2);
+    ctx.closePath();
+    if(isSt){ ctx.fillStyle='rgba(255,210,0,0.7)'; ctx.shadowColor='rgba(255,200,0,.5)'; ctx.shadowBlur=8; }
+    else{
+      const a=(inW&&G.showWin)?0.88:0.18;
+      ctx.fillStyle=(inW&&G.showWin)?`rgba(255,160,0,${a})`:`rgba(26,75,130,${a})`;
+      if(inW&&G.showWin){ctx.shadowColor='rgba(255,130,0,.5)'; ctx.shadowBlur=10;}
+    }
+    ctx.fill(); ctx.shadowColor='transparent'; ctx.shadowBlur=0;
+  }
+
+  // Set burst ring
+  if(d.setFlash>0){
+    const a=d.setFlash/700;
+    ctx.beginPath(); ctx.arc(0,0,r+5+12*(1-a),0,Math.PI*2);
+    ctx.strokeStyle=`rgba(255,215,0,${a*.8})`; ctx.lineWidth=3*a; ctx.stroke();
+  }
+
+  // Miss flash
+  if(d.flashMs>0){
+    const a=d.flashMs/360;
+    ctx.beginPath(); ctx.arc(0,0,r+4,0,Math.PI*2);
+    ctx.strokeStyle=`rgba(255,45,20,${a*.7})`; ctx.lineWidth=3; ctx.stroke();
+  }
+
+  // Tap ripple (any tap, hit or miss)
+  if(d.tapPulse>0){
+    const a=d.tapPulse/220;
+    ctx.beginPath(); ctx.arc(0,0,r*(1.1+(1-a)*0.4),0,Math.PI*2);
+    ctx.strokeStyle=`rgba(0,212,255,${a*.5})`; ctx.lineWidth=2; ctx.stroke();
+  }
+
+  ctx.restore(); // end translate
+}
+
+// Open animation overlay
+let openT=0;
+function drawOpen(animT) {
+  openT+=16;
+  const prog=Math.min(1,openT/1000);
+  const L=layout.positions[0].x-layout.r-12;
+  const R=layout.positions[layout.n-1].x+layout.r+12;
+  const cy=layout.positions[0].y;
+  // shear line
+  ctx.save();
+  const fa=prog<0.5?prog*2:2-prog*2;
+  ctx.strokeStyle=`rgba(0,212,255,${fa*.65})`; ctx.lineWidth=2;
+  ctx.shadowColor=`rgba(0,212,255,${fa*.45})`; ctx.shadowBlur=12;
+  ctx.setLineDash([8,4]);
+  ctx.beginPath(); ctx.moveTo(L,cy); ctx.lineTo(R,cy); ctx.stroke();
+  ctx.setLineDash([]);
+  // text
+  ctx.globalAlpha=Math.min(1,prog*2.5);
+  ctx.font=`700 ${Math.round(layout.r*.85)}px Rajdhani`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillStyle='#00d4ff';
+  ctx.shadowColor='rgba(0,212,255,0.8)'; ctx.shadowBlur=20;
+  ctx.fillText('OPEN', CW/2, cy);
+  ctx.restore();
+}
+
+function render(animT) {
+  ctx.clearRect(0,0,CW,CH);
+
+  // background
+  ctx.fillStyle='#090d18'; ctx.fillRect(0,0,CW,CH);
+
+  // subtle grid
+  ctx.save(); ctx.globalAlpha=0.04;
+  for(let x=0;x<CW;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,CH);ctx.strokeStyle='#1a3a60';ctx.lineWidth=1;ctx.stroke();}
+  for(let y=0;y<CH;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(CW,y);ctx.strokeStyle='#1a3a60';ctx.lineWidth=1;ctx.stroke();}
+  ctx.restore();
+
+  if(!layout||layout.n!==G.discs.length) layout=calcLayout(G.discs.length);
+
+  G.discs.forEach((d,i)=>{
+    const {x,y}=layout.positions[i];
+    drawDisc(d,x,y,layout.r,animT);
+  });
+
+  if(G.status==='open') drawOpen(animT);
+}
+
+// ─── MAIN LOOP ────────────────────────────────────────────────────────
+let lastTS=0, animT=0;
+function frame(ts){
+  const dt=Math.min(ts-lastTS,50); lastTS=ts; animT+=dt;
+  const wr=winRad();
+  if(G.status==='playing') G.discs.forEach(d=>d.update(dt,wr));
+  render(animT);
+  requestAnimationFrame(frame);
+}
+
+// ─── TOUCH INPUT ─────────────────────────────────────────────────────
+function getDiscAt(mx,my){
+  if(!layout) return -1;
+  let best=-1, bestD=Infinity;
+  layout.positions.forEach(({x,y},i)=>{
+    const d=Math.hypot(mx-x,my-y);
+    if(d<layout.r+18&&d<bestD){ bestD=d; best=i; }  // +18px touch padding
+  });
+  return best;
+}
+
+cv.addEventListener('touchstart', e=>{
+  e.preventDefault();
+  Array.from(e.changedTouches).forEach(t=>{
+    const rect=cv.getBoundingClientRect();
+    const mx=(t.clientX-rect.left)*(CW/rect.width);
+    const my=(t.clientY-rect.top) *(CH/rect.height);
+    const idx=getDiscAt(mx,my);
+    if(idx>=0) doAttempt(idx);
+  });
+},{passive:false});
+
+// Also support mouse click for testing on desktop
+cv.addEventListener('click', e=>{
+  const rect=cv.getBoundingClientRect();
+  const mx=(e.clientX-rect.left)*(CW/rect.width);
+  const my=(e.clientY-rect.top) *(CH/rect.height);
+  const idx=getDiscAt(mx,my);
+  if(idx>=0) doAttempt(idx);
+});
+
+// Keyboard (for desktop testing)
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space'){ e.preventDefault(); doAttempt(G.active>=0?G.active:0); }
+  if(e.code==='ArrowLeft'&&G.active>0) G.active--;
+  if(e.code==='ArrowRight'&&G.active<G.discs.length-1) G.active++;
+  if(e.key==='r'||e.key==='R') initGame();
+});
+
+// ─── BUTTONS ─────────────────────────────────────────────────────────
+document.getElementById('btnR').addEventListener('click', initGame);
+
+document.getElementById('diffRow').querySelectorAll('.diff-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    G.diff=btn.dataset.d;
+    initGame();
+  });
+  // also touchstart for faster response
+  btn.addEventListener('touchstart', ()=>{
+    document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    G.diff=btn.dataset.d;
+    initGame();
+  },{passive:true});
+});
+
+// ─── RESIZE ──────────────────────────────────────────────────────────
+window.addEventListener('resize', ()=>{ resize(); layout=null; });
+window.addEventListener('orientationchange', ()=>{ setTimeout(()=>{ resize(); layout=null; }, 150); });
+
+// ─── INIT ─────────────────────────────────────────────────────────────
+resize();
+initGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
